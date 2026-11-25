@@ -2,9 +2,10 @@ import argparse
 import json
 import sys
 
-from sqlmodel import Session
+from sqlmodel import Session, select
 
 from app.db.session import create_db_and_tables, engine
+from app.models import PERFIS_VALIDOS, User
 from app.services import central_service
 
 
@@ -48,6 +49,40 @@ def _cmd_status() -> int:
     return 0
 
 
+def _cmd_perfil(email: str, perfil: str) -> int:
+    create_db_and_tables()
+    email_normalizado = email.strip().lower()
+
+    with Session(engine) as session:
+        usuario = session.exec(
+            select(User).where(User.email == email_normalizado)
+        ).first()
+        if usuario is None:
+            print(
+                f"Usuário não encontrado: {email_normalizado}",
+                file=sys.stderr,
+            )
+            return 1
+
+        usuario.perfil = perfil
+        session.add(usuario)
+        session.commit()
+        session.refresh(usuario)
+        print(
+            json.dumps(
+                {
+                    "id": usuario.id,
+                    "nome": usuario.nome,
+                    "email": usuario.email,
+                    "perfil": usuario.perfil,
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    return 0
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="python -m app.cli",
@@ -71,11 +106,29 @@ def main(argv: list[str] | None = None) -> int:
         help="Exibe o painel de saúde e o status das integrações externas.",
     )
 
+    p_perfil = sub.add_parser(
+        "perfil",
+        help="Define o perfil (admin ou funcionario) de um usuário.",
+    )
+    p_perfil.add_argument(
+        "--email",
+        required=True,
+        help="Email da conta a atualizar.",
+    )
+    p_perfil.add_argument(
+        "--perfil",
+        required=True,
+        choices=PERFIS_VALIDOS,
+        help="Novo perfil do usuário.",
+    )
+
     args = parser.parse_args(argv)
     if args.comando == "atualizar":
         return _cmd_atualizar(args.fonte)
     if args.comando == "status":
         return _cmd_status()
+    if args.comando == "perfil":
+        return _cmd_perfil(args.email, args.perfil)
     return 1
 
 

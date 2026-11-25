@@ -67,6 +67,15 @@ print(pagina.json())
 As listagens retornam `items`, `total`, `page`, `page_size` e `pages`.
 Use `page` e `page_size` para navegar entre os resultados.
 
+## Perfis de acesso
+
+- Todo cadastro novo recebe o perfil `funcionario`.
+- Funcionários podem editar e excluir apenas as próprias ocorrências.
+- Administradores editam e excluem qualquer ocorrência; o responsável
+  original permanece registrado.
+- A gestão de perfis é feita em `/api/v1/usuarios`, exclusiva para
+  administradores.
+
 ## Códigos de status
 
 | Código | Significado |
@@ -99,7 +108,16 @@ TAGS_METADATA = [
         "description": (
             "Cadastro, consulta paginada, filtros, atualização parcial e "
             "exclusão de ocorrências ambientais. Todas exigem Bearer token. "
-            "Somente o responsável pode alterar ou excluir."
+            "Somente o responsável ou um administrador pode alterar ou "
+            "excluir."
+        ),
+    },
+    {
+        "name": "Usuários",
+        "description": (
+            "Listagem de contas e alteração de perfil (admin/funcionario). "
+            "Rotas exclusivas para administradores; o cadastro público "
+            "sempre cria funcionários."
         ),
     },
     {
