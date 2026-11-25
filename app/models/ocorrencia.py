@@ -47,5 +47,17 @@ class Ocorrencia(SQLModel, table=True):
     created_at: datetime = Field(
         default_factory=lambda: datetime.now(timezone.utc)
     )
+    updated_by: int | None = Field(
+        default=None,
+        foreign_key="users.id",
+        index=True,
+    )
+    updated_by_nome: str | None = Field(default=None, max_length=120)
+    updated_at: datetime | None = Field(default=None)
 
-    owner: Optional["User"] = Relationship(back_populates="ocorrencias")
+    owner: Optional["User"] = Relationship(
+        back_populates="ocorrencias",
+        sa_relationship_kwargs={
+            "foreign_keys": "[Ocorrencia.created_by]",
+        },
+    )

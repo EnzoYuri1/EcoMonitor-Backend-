@@ -1,5 +1,5 @@
 from datetime import datetime
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import (
     AfterValidator,
@@ -10,6 +10,8 @@ from pydantic import (
     Field,
     field_validator,
 )
+
+Perfil = Literal["admin", "funcionario"]
 
 
 def _normalizar_email(value: object) -> object:
@@ -93,6 +95,7 @@ class UserRead(BaseModel):
     id: int
     nome: str
     email: EmailStr
+    perfil: Perfil
     created_at: datetime
 
     model_config = ConfigDict(
@@ -102,9 +105,21 @@ class UserRead(BaseModel):
                 "id": 1,
                 "nome": "Maria Silva",
                 "email": "maria@example.com",
+                "perfil": "admin",
                 "created_at": "2026-10-30T14:00:00Z",
             }
         },
+    )
+
+
+class UserPerfilUpdate(BaseModel):
+    perfil: Perfil = Field(
+        examples=["admin"],
+        description="Novo perfil do usuário: admin ou funcionario.",
+    )
+
+    model_config = ConfigDict(
+        json_schema_extra={"example": {"perfil": "admin"}}
     )
 
 

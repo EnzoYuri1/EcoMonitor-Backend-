@@ -19,6 +19,7 @@ data/*.db-journal
 data/*.db-wal
 data/*.db-shm
 data/*.sqlite3
+data/backups/
 
 # Testes e ferramentas
 .pytest_cache/

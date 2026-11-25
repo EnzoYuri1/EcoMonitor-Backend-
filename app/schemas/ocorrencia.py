@@ -155,6 +155,9 @@ class OcorrenciaRead(BaseModel):
     data_ocorrencia: date
     created_by: int
     created_at: datetime
+    updated_by: int | None
+    updated_by_nome: str | None
+    updated_at: datetime | None
 
     model_config = ConfigDict(
         from_attributes=True,
@@ -170,6 +173,9 @@ class OcorrenciaRead(BaseModel):
                 "data_ocorrencia": "2026-10-01",
                 "created_by": 1,
                 "created_at": "2026-10-30T14:00:00Z",
+                "updated_by": 2,
+                "updated_by_nome": "Maria Silva",
+                "updated_at": "2026-10-31T09:30:00Z",
             }
         },
     )

@@ -35,11 +35,13 @@ def test_registro_de_usuario(client, session):
     assert data["nome"] == "Maria Silva"
     assert data["email"] == EMAIL
     assert data["id"] > 0
+    assert data["perfil"] == "funcionario"
     assert "senha" not in data
     assert "senha_hash" not in data
 
     user = session.exec(select(User).where(User.email == EMAIL)).first()
     assert user is not None
+    assert user.perfil == "funcionario"
     assert user.senha_hash != SENHA
     assert user.senha_hash.startswith("$2")
 
@@ -88,7 +90,24 @@ def test_me_com_token_valido(client):
     response = client.get("/api/v1/auth/me", headers=_auth_header(token))
 
     assert response.status_code == 200
-    assert response.json()["email"] == EMAIL
+    data = response.json()
+    assert data["email"] == EMAIL
+    assert data["perfil"] == "funcionario"
+
+
+def test_registro_ignora_perfil_enviado(client):
+    response = client.post(
+        "/api/v1/auth/register",
+        json={
+            "nome": "Tentativa Admin",
+            "email": "tentativa@example.com",
+            "senha": SENHA,
+            "perfil": "admin",
+        },
+    )
+
+    assert response.status_code == 201
+    assert response.json()["perfil"] == "funcionario"
 
 
 def test_me_sem_token(client):

@@ -6,6 +6,7 @@ from sqlalchemy.pool import NullPool
 from sqlmodel import Session, SQLModel, create_engine
 
 from app.core.config import BASE_DIR, settings
+from app.db.migrations import aplicar_migracoes_leves
 
 DATA_DIR = BASE_DIR / "data"
 DATA_DIR.mkdir(parents=True, exist_ok=True)
@@ -51,6 +52,7 @@ def create_db_and_tables() -> None:
     from app.models import central as _central  # noqa: F401  # modelos da central
 
     SQLModel.metadata.create_all(engine)
+    aplicar_migracoes_leves(engine)
 
 
 def get_session() -> Generator[Session, None, None]:
