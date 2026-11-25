@@ -8,6 +8,14 @@ FORBIDDEN_RESPONSE: dict[str, Any] = {
     "description": "Usuário não é o responsável pela ocorrência."
 }
 
+ADMIN_FORBIDDEN_RESPONSE: dict[str, Any] = {
+    "description": "Acesso restrito a administradores."
+}
+
+USUARIO_NOT_FOUND_RESPONSE: dict[str, Any] = {
+    "description": "Usuário não encontrado."
+}
+
 NOT_FOUND_RESPONSE: dict[str, Any] = {
     "description": "Ocorrência não encontrada."
 }

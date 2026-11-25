@@ -22,7 +22,7 @@ from app.api.v1.responses import (
 from app.core.config import settings
 from app.core.security import get_current_user
 from app.db.session import get_session
-from app.models import Ocorrencia, TipoOcorrencia, User
+from app.models import Ocorrencia, PERFIL_ADMIN, TipoOcorrencia, User
 from app.schemas.common import Page
 from app.schemas.ocorrencia import (
     OcorrenciaCreate,
@@ -44,15 +44,18 @@ def _get_or_404(session: Session, ocorrencia_id: int) -> Ocorrencia:
     return ocorrencia
 
 
-def _check_owner(ocorrencia: Ocorrencia, user_id: int) -> None:
-    if not ocorrencia_service.usuario_e_responsavel(ocorrencia, user_id):
-        raise HTTPException(
-            status_code=status.HTTP_403_FORBIDDEN,
-            detail=(
-                "Apenas o responsável pode alterar ou excluir esta "
-                "ocorrência."
-            ),
-        )
+def _check_permissao(ocorrencia: Ocorrencia, usuario: User) -> None:
+    if usuario.perfil == PERFIL_ADMIN:
+        return
+    if ocorrencia_service.usuario_e_responsavel(ocorrencia, usuario.id):
+        return
+    raise HTTPException(
+        status_code=status.HTTP_403_FORBIDDEN,
+        detail=(
+            "Apenas o responsável ou um administrador pode alterar ou "
+            "excluir esta ocorrência."
+        ),
+    )
 
 
 @router.get(
@@ -200,8 +203,10 @@ def get_ocorrencia(
     description=(
         "Atualiza parcialmente uma ocorrência. Envie apenas os campos que "
         "deseja alterar; os demais permanecem inalterados.\n\n"
-        "Somente o usuário responsável pode executar esta operação. Campos "
-        "obrigatórios não podem ser anulados."
+        "Somente o usuário responsável ou um administrador pode executar "
+        "esta operação. Campos obrigatórios não podem ser anulados. O "
+        "responsável original não é alterado; a última edição fica "
+        "registrada."
     ),
     response_description="Ocorrência atualizada com sucesso.",
     responses={
@@ -218,11 +223,12 @@ def update_ocorrencia(
     current_user: User = Depends(get_current_user),
 ) -> Ocorrencia:
     ocorrencia = _get_or_404(session, ocorrencia_id)
-    _check_owner(ocorrencia, current_user.id)
+    _check_permissao(ocorrencia, current_user)
     return ocorrencia_service.update_ocorrencia(
         session,
         ocorrencia,
         ocorrencia_in,
+        editor=current_user,
     )
 
 
@@ -231,7 +237,10 @@ def update_ocorrencia(
     status_code=status.HTTP_204_NO_CONTENT,
     operation_id="ocorrencias_excluir",
     summary="Excluir ocorrência",
-    description="Remove uma ocorrência. Somente o responsável pode excluir.",
+    description=(
+        "Remove uma ocorrência. Somente o responsável ou um administrador "
+        "pode excluir."
+    ),
     response_description="Ocorrência excluída com sucesso.",
     responses={
         401: UNAUTHORIZED_RESPONSE,
@@ -246,5 +255,5 @@ def delete_ocorrencia(
     current_user: User = Depends(get_current_user),
 ) -> None:
     ocorrencia = _get_or_404(session, ocorrencia_id)
-    _check_owner(ocorrencia, current_user.id)
+    _check_permissao(ocorrencia, current_user)
     ocorrencia_service.delete_ocorrencia(session, ocorrencia)

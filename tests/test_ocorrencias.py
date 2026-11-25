@@ -1,13 +1,19 @@
 from datetime import date, timedelta
 
+from app.models import PERFIL_ADMIN, User
+
 BASE = "/api/v1/ocorrencias"
 SENHA = "senhaSegura123"
 
 
-def _autenticar(client, email: str) -> tuple[dict[str, str], int]:
+def _autenticar(
+    client,
+    email: str,
+    nome: str = "Usuário Teste",
+) -> tuple[dict[str, str], int]:
     registro = client.post(
         "/api/v1/auth/register",
-        json={"nome": "Usuário Teste", "email": email, "senha": SENHA},
+        json={"nome": nome, "email": email, "senha": SENHA},
     )
     assert registro.status_code == 201
     user_id = registro.json()["id"]
@@ -19,6 +25,15 @@ def _autenticar(client, email: str) -> tuple[dict[str, str], int]:
     assert login.status_code == 200
     headers = {"Authorization": f"Bearer {login.json()['access_token']}"}
     return headers, user_id
+
+
+def _promover_admin(session, user_id: int) -> None:
+    user = session.get(User, user_id)
+    assert user is not None
+    user.perfil = PERFIL_ADMIN
+    session.add(user)
+    session.commit()
+    session.refresh(user)
 
 
 def _payload(**overrides):
@@ -53,6 +68,9 @@ def test_cadastro_de_ocorrencia(client):
     assert data["municipio"] == "Sinop"
     assert data["created_by"] == user_id
     assert data["created_at"]
+    assert data["updated_by"] is None
+    assert data["updated_by_nome"] is None
+    assert data["updated_at"] is None
     assert response.headers["location"] == f"{BASE}/{data['id']}"
 
 
@@ -250,6 +268,9 @@ def test_atualizacao_pelo_responsavel(client):
     assert data["tipo"] == ocorrencia["tipo"]
     assert data["created_by"] == user_id
     assert data["created_at"] == ocorrencia["created_at"]
+    assert data["updated_by"] == user_id
+    assert data["updated_by_nome"] == "Usuário Teste"
+    assert data["updated_at"] is not None
 
 
 def test_atualizacao_por_outro_usuario_retorna_403(client):
@@ -266,6 +287,51 @@ def test_atualizacao_por_outro_usuario_retorna_403(client):
     assert response.status_code == 403
     consulta = client.get(f"{BASE}/{ocorrencia['id']}", headers=headers_a)
     assert consulta.json()["municipio"] == "Sinop"
+
+
+def test_admin_atualiza_ocorrencia_de_terceiro(client, session):
+    headers_autor, autor_id = _autenticar(
+        client,
+        "autor@example.com",
+        nome="Autor Original",
+    )
+    headers_admin, admin_id = _autenticar(
+        client,
+        "admin@example.com",
+        nome="Admin Teste",
+    )
+    _promover_admin(session, admin_id)
+    ocorrencia = _criar(client, headers_autor)
+
+    response = client.patch(
+        f"{BASE}/{ocorrencia['id']}",
+        json={"municipio": "Cuiabá"},
+        headers=headers_admin,
+    )
+
+    assert response.status_code == 200
+    data = response.json()
+    assert data["municipio"] == "Cuiabá"
+    assert data["created_by"] == autor_id
+    assert data["updated_by"] == admin_id
+    assert data["updated_by_nome"] == "Admin Teste"
+    assert data["updated_at"] is not None
+
+
+def test_admin_exclui_ocorrencia_de_terceiro(client, session):
+    headers_autor, _ = _autenticar(client, "autor@example.com")
+    headers_admin, admin_id = _autenticar(client, "admin@example.com")
+    _promover_admin(session, admin_id)
+    ocorrencia = _criar(client, headers_autor)
+
+    response = client.delete(
+        f"{BASE}/{ocorrencia['id']}",
+        headers=headers_admin,
+    )
+
+    assert response.status_code == 204
+    consulta = client.get(f"{BASE}/{ocorrencia['id']}", headers=headers_autor)
+    assert consulta.status_code == 404
 
 
 def test_atualizacao_de_ocorrencia_inexistente_retorna_404(client):

@@ -1,9 +1,9 @@
-from datetime import date
+from datetime import date, datetime, timezone
 
 from sqlalchemy import func
 from sqlmodel import Session, select
 
-from app.models import Ocorrencia, TipoOcorrencia
+from app.models import Ocorrencia, TipoOcorrencia, User
 from app.schemas.ocorrencia import OcorrenciaCreate, OcorrenciaUpdate
 
 
@@ -78,10 +78,15 @@ def update_ocorrencia(
     session: Session,
     ocorrencia: Ocorrencia,
     ocorrencia_in: OcorrenciaUpdate,
+    editor: User,
 ) -> Ocorrencia:
-    """Atualiza somente os campos enviados na requisição."""
+    """Atualiza os campos enviados e registra quem editou por último."""
     for campo, valor in ocorrencia_in.model_dump(exclude_unset=True).items():
         setattr(ocorrencia, campo, valor)
+
+    ocorrencia.updated_by = editor.id
+    ocorrencia.updated_by_nome = editor.nome
+    ocorrencia.updated_at = datetime.now(timezone.utc)
 
     session.add(ocorrencia)
     session.commit()
