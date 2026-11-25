@@ -42,6 +42,7 @@ Resposta `201 Created`:
   "id": 1,
   "nome": "Maria Silva",
   "email": "maria@example.com",
+  "perfil": "funcionario",
   "created_at": "2026-10-30T14:00:00Z"
 }
 ```
@@ -52,6 +53,8 @@ Regras:
 - `email`: único e normalizado para minúsculas.
 - `senha`: mínimo de 8 caracteres e máximo de 72 bytes.
 - Email já cadastrado retorna `409`.
+- Todo cadastro novo recebe `perfil: "funcionario"`; o campo `perfil` no corpo
+  é ignorado.
 
 ### 2.2 Login
 
@@ -108,8 +111,10 @@ Resposta `200 OK`: mesmo formato do cadastro, sem senha ou hash.
 | GET | `/ocorrencias` | Bearer | Listar com filtros e paginação |
 | POST | `/ocorrencias` | Bearer | Cadastrar ocorrência |
 | GET | `/ocorrencias/{id}` | Bearer | Consultar por ID |
-| PATCH | `/ocorrencias/{id}` | Bearer | Atualizar parcialmente (responsável) |
-| DELETE | `/ocorrencias/{id}` | Bearer | Excluir (responsável) |
+| PATCH | `/ocorrencias/{id}` | Bearer | Atualizar parcialmente (responsável ou admin) |
+| DELETE | `/ocorrencias/{id}` | Bearer | Excluir (responsável ou admin) |
+| GET | `/usuarios` | Bearer (admin) | Listar contas com perfil |
+| PATCH | `/usuarios/{id}/perfil` | Bearer (admin) | Alterar perfil da conta |
 | GET | `/stats` | Bearer | Indicadores do dashboard |
 | POST | `/assistente` | Bearer | Perguntar ao assistente de IA (OpenRouter) |
 
@@ -144,7 +149,10 @@ Resposta `201 Created`:
   "longitude": -55.5025,
   "data_ocorrencia": "2026-10-01",
   "created_by": 1,
-  "created_at": "2026-10-30T14:00:00Z"
+  "created_at": "2026-10-30T14:00:00Z",
+  "updated_by": null,
+  "updated_by_nome": null,
+  "updated_at": null
 }
 ```
 
@@ -197,7 +205,10 @@ Resposta `200 OK`:
       "longitude": -55.5025,
       "data_ocorrencia": "2026-10-01",
       "created_by": 1,
-      "created_at": "2026-10-30T14:00:00Z"
+      "created_at": "2026-10-30T14:00:00Z",
+      "updated_by": 2,
+      "updated_by_nome": "Maria Silva",
+      "updated_at": "2026-10-31T09:30:00Z"
     }
   ],
   "total": 1,
@@ -237,21 +248,53 @@ A atualização é parcial: envie apenas os campos que deseja alterar.
 ```
 
 - `200`: retorna a ocorrência atualizada.
-- `403`: usuário não é o responsável.
+- `403`: usuário não é o responsável nem administrador.
 - `404`: ocorrência não encontrada.
 - `422`: dados inválidos ou corpo vazio.
 
 `PUT` não é aceito nessa rota. Campos obrigatórios (`tipo`, `municipio`,
 `estado`, `descricao` e `data_ocorrencia`) não podem ser anulados. `latitude`
 e `longitude` podem ser enviados como `null` para remover a coordenada.
+Cada edição grava `updated_by`, `updated_by_nome` e `updated_at`; `created_by`
+permanece inalterado, inclusive quando quem edita é um administrador.
 
 ### 4.5 Exclusão
 
 `DELETE /ocorrencias/{id}`
 
 - `204`: excluída com sucesso, sem corpo.
-- `403`: usuário não é o responsável.
+- `403`: usuário não é o responsável nem administrador.
 - `404`: ocorrência não encontrada.
+
+### 4.6 Usuários e perfis
+
+`GET /usuarios` (admin)
+
+Resposta `200 OK`:
+
+```json
+[
+  {
+    "id": 1,
+    "nome": "Maria Silva",
+    "email": "maria@example.com",
+    "perfil": "admin",
+    "created_at": "2026-10-30T14:00:00Z"
+  }
+]
+```
+
+`PATCH /usuarios/{id}/perfil` (admin), corpo
+`{"perfil": "admin"}` ou `{"perfil": "funcionario"}`:
+
+- `200`: retorna a conta com o novo perfil.
+- `400`: tentativa de alterar o próprio perfil ou de remover o último admin.
+- `403`: solicitante não é administrador.
+- `404`: conta não encontrada.
+- `422`: perfil diferente de `admin`/`funcionario`.
+
+O cadastro público sempre cria `funcionario`; o perfil passa a valer na hora,
+sem novo login.
 
 ## 5. Estatísticas
 

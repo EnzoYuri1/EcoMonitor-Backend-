@@ -164,8 +164,8 @@ Authorization: Bearer <access_token>
 | GET | `/ocorrencias` | Bearer | Listar com filtros e paginação |
 | POST | `/ocorrencias` | Bearer | Cadastrar ocorrência |
 | GET | `/ocorrencias/{id}` | Bearer | Consultar por ID |
-| PATCH | `/ocorrencias/{id}` | Bearer | Atualizar parcialmente (responsável) |
-| DELETE | `/ocorrencias/{id}` | Bearer | Excluir (responsável) |
+| PATCH | `/ocorrencias/{id}` | Bearer | Atualizar parcialmente (responsável ou admin) |
+| DELETE | `/ocorrencias/{id}` | Bearer | Excluir (responsável ou admin) |
 
 Filtros da listagem:
 
@@ -187,10 +187,23 @@ A listagem retorna um envelope paginado:
 }
 ```
 
-Qualquer usuário autenticado pode consultar os registros. Apenas o responsável
-(`created_by`) pode alterar ou excluir. O responsável é sempre definido pelo
-token, nunca pelo corpo da requisição. O `PATCH` atualiza apenas os campos
-enviados; `PUT` não é aceito.
+Qualquer usuário autenticado pode consultar os registros. O responsável
+(`created_by`) ou um administrador pode alterar ou excluir. O responsável é
+sempre definido pelo token, nunca pelo corpo da requisição, e não muda quando
+um administrador edita o registro: ficam gravados `updated_by`,
+`updated_by_nome` e `updated_at` com a última edição. O `PATCH` atualiza apenas
+os campos enviados; `PUT` não é aceito.
+
+### Usuários
+
+| Método | Rota | Autenticação | Descrição |
+|---|---|---|---|
+| GET | `/usuarios` | Bearer (admin) | Listar contas com perfil |
+| PATCH | `/usuarios/{id}/perfil` | Bearer (admin) | Tornar admin ou funcionário |
+
+Rotas exclusivas para administradores. O cadastro público sempre cria
+`funcionario`; o campo `perfil` enviado no cadastro é ignorado. O admin não
+altera o próprio perfil e o sistema nunca fica sem ao menos um administrador.
 
 ### Estatísticas
 
@@ -283,12 +296,27 @@ dados reais.
 Use `--usuario-id N` para vincular os exemplos a outro usuário. As ocorrências
 reais existentes não são alteradas nem removidas.
 
+## Administração de perfis
+
+Todo cadastro novo nasce como `funcionario`. Para promover ou rebaixar uma
+conta sem depender da interface (bootstrap ou recuperação):
+
+```powershell
+.\.venv\Scripts\python.exe -m app.cli perfil --email maria@example.com --perfil admin
+.\.venv\Scripts\python.exe -m app.cli perfil --email maria@example.com --perfil funcionario
+```
+
+Com um admin ativo, a mesma alteração pode ser feita pela tela **Usuários** do
+frontend, que usa `GET /usuarios` e `PATCH /usuarios/{id}/perfil`.
+
 ## Segurança
 
 - Senhas protegidas com Bcrypt; nunca armazenadas em texto puro.
 - JWT assinado com `SECRET_KEY` carregada do ambiente.
 - Rotas de ocorrências, estatísticas e assistente protegidas por Bearer token.
-- Edição e exclusão restritas ao responsável.
+- Perfis `admin` e `funcionario` validados no backend a cada requisição.
+- Edição e exclusão liberadas ao responsável ou a um administrador; gestão de
+  perfis exclusiva de administradores.
 - Validação de email, senha, UF, datas e coordenadas.
 - Chave do OpenRouter fica somente no `.env` do backend; o frontend nunca a vê.
 - O assistente não envia descrições de ocorrências nem dados pessoais ao

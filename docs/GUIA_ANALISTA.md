@@ -18,7 +18,8 @@ Funcionalidades atuais:
 - Acesso com conta de usuário (cadastro e login com e-mail e senha).
 - Registro de ocorrências de dois tipos: **queimada** e **desmatamento**.
 - Listagem com busca, filtros, paginação e detalhe individual.
-- Edição e exclusão, restritas ao responsável pelo registro.
+- Edição e exclusão: funcionários apenas nos próprios registros;
+  administradores em qualquer ocorrência.
 - Dashboard com indicadores (visão geral).
 - Mapa interativo das ocorrências (Leaflet + OpenStreetMap).
 - Relatórios consolidados com exportação CSV.
@@ -30,7 +31,7 @@ Funcionalidades atuais:
   distribuição por tipo e por município, gráfico de evolução mensal.
 - **Ocorrências:** tabela paginada com filtros por tipo, município e período
   (datas inicial e final). Cada linha abre o detalhe da ocorrência; o
-  responsável pode editar ou excluir.
+  responsável ou um administrador pode editar ou excluir.
 - **Nova ocorrência:** formulário de cadastro com as regras descritas abaixo.
 - **Mapa:** mapa interativo com Leaflet e tiles do OpenStreetMap; marcadores
   coloridos por tipo (laranja queimada, verde desmatamento), popups com
@@ -87,20 +88,29 @@ Diferença entre os tipos:
   maiúsculas/minúsculas) e período entre datas. Paginação com página e itens
   por página (até 100 por página).
 - Ordenação: da ocorrência mais recente para a mais antiga.
-- Detalhe: mostra todos os campos, autor (responsável) e data de criação.
+- Detalhe: mostra todos os campos, autor (responsável), data de criação e,
+  quando houver, quem fez a última edição e quando ela aconteceu.
 - Não existe filtro "minhas ocorrências" no sistema: a listagem mostra
   todas as ocorrências; para saber se um registro é seu, abra o detalhe e
   confira o responsável listado.
-- Editar e excluir: **apenas o usuário responsável** pelo registro pode fazer
-  isso; outro usuário recebe erro 403 (proibido).
+- Editar e excluir: o **responsável pelo registro** ou um **administrador**
+  pode fazer isso. Um funcionário que não criou o registro recebe uma
+  mensagem de permissão negada.
+- Quem administra o sistema pode ver a tela **Usuários**, com todas as
+  contas e a opção de tornar alguém administrador ou funcionário. Essa tela
+  não aparece para funcionários.
+- Quando um administrador edita a ocorrência de outra pessoa, o responsável
+  original continua sendo quem criou o registro; o sistema apenas guarda
+  quem fez a última edição. Excluir remove o registro para todos.
 - Situações comuns e o que fazer:
 
   - Se o sistema de repente pedir login novamente, é porque o acesso
     expirou: entre de novo com e-mail e senha.
   - Se uma ocorrência não for encontrada, pode ser registro inexistente
-    (ou apagado por quem a criou).
+    (ou apagado por quem a criou ou por um administrador).
   - Se aparecer mensagem de que você não tem permissão para editar ou
-    excluir, o registro foi criado por outra conta.
+    excluir, o registro foi criado por outra conta e a sua não é de
+    administrador.
   - Se algum campo for rejeitado ao salvar, confira as regras da seção
     "Regras dos campos".
   - Se o cadastro de conta recusar o e-mail, ele já existe: faça login
@@ -128,6 +138,10 @@ Como o assistente explica isso (sem termos técnicos):
 - Para usar o sistema é preciso entrar com e-mail e senha.
 - Quem salva uma ocorrência automaticamente se torna o responsável por
   ela; ninguém escolhe isso manualmente.
+- Existem dois perfis: **funcionário**, que mexe apenas nas próprias
+  ocorrências, e **administrador**, que também edita e exclui as de outras
+  pessoas e gerencia os perfis das contas. Todo cadastro novo começa como
+  funcionário; promover alguém é decisão de quem administra o sistema.
 - A sessão tem tempo limitado; quando expira, o sistema pede o login
   novamente.
 - As senhas são guardadas de forma segura (criptografadas); o assistente
@@ -158,7 +172,8 @@ Não faz:
 - **"Posso enviar fotos?"** Não há upload de imagens por enquanto; descreva o
   que você viu no campo de descrição.
 - **"Duas pessoas podem ver as mesmas ocorrências?"** Sim: a listagem mostra
-  todas as ocorrências registradas; porém só o responsável edita ou exclui.
+  todas as ocorrências registradas; cada uma pode ser editada ou excluída
+  pelo responsável e também por um administrador.
 - **"A coordenada é obrigatória?"** Não. Ela é opcional, mas ajuda no mapa.
 - **"O que significa [exemplo] na descrição?"** Registro fictício criado por
   um script de demonstração; pode ser removido pelo script `seed_exemplos.py`.
